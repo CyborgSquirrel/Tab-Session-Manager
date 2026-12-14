@@ -97,6 +97,15 @@ export const sendTagAddMessage = (sessionId, tagName) => {
   });
 };
 
+export const sendSetContainerMessage = (sessionId, cookieStoreId) => {
+  log.info(logDir, "sendSetContainerMessage()", sessionId, cookieStoreId);
+  browser.runtime.sendMessage({
+    message: "setSessionContainer",
+    id: sessionId,
+    cookieStoreId
+  });
+};
+
 export const sendStartTrackingMessage = (sessionId, originalWindowId, openedWindowId) => {
   log.info(logDir, "sendStartTrackingMessage()", sessionId, originalWindowId, openedWindowId);
   browser.runtime.sendMessage({
@@ -128,6 +137,7 @@ export const replaceCurrentSession = async (id, property = "default") => {
   currentSession.id = session.id;
   currentSession.name = session.name;
   currentSession.tag = session.tag;
+  if (session.container) currentSession.container = session.container;
   sendSessionUpdateMessage(currentSession);
 };
 

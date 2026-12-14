@@ -80,6 +80,24 @@
   "focus": {
     "message": "Focus"
   },
+  "containerLabel": {
+    "message": "Container"
+  },
+  "noContainerLabel": {
+    "message": "No container"
+  },
+  "removeContainerLabel": {
+    "message": "Remove container"
+  },
+  "tabMovedBackTitle": {
+    "message": "Tab moved back"
+  },
+  "tabMovedToNewWindowTitle": {
+    "message": "Tab moved to a new window"
+  },
+  "tabMovedOutOfContainerWindowMessage": {
+    "message": "This tab is in the \"$1\" container, but this window only holds \"$2\" tabs."
+  },
   "remove": {
     "message": "Delete"
   },

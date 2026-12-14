@@ -17,7 +17,10 @@
     "cookies",
     "downloads",
     "identity",
-    "alarms"
+    "alarms",
+    "contextualIdentities",
+    "sessions",
+    "notifications"
   ],
   "optional_permissions": ["https://www.googleapis.com/*"],
   "options_ui": {

@@ -7,10 +7,14 @@ import {
   replaceCurrentSession,
   addCurrentWindow,
   makeCopySession,
-  sendExportSessionMessage
+  sendExportSessionMessage,
+  sendSetContainerMessage
 } from "../actions/controlSessions";
+import { isEnabledContainer, getContainers } from "../actions/containers";
+import ContainerDot from "./ContainerDot";
 import NewWindowIcon from "../icons/newWindow.svg";
 import EditIcon from "../icons/edit.svg";
+import CheckIcon from "../icons/check.svg";
 
 export default props => {
   const handleOpenInNewWindow = () => {
@@ -48,6 +52,9 @@ export default props => {
   };
   const handleExportSession = () => {
     sendExportSessionMessage(props.session.id);
+  };
+  const handleSetContainer = cookieStoreId => {
+    sendSetContainerMessage(props.session.id, cookieStoreId);
   };
   const handleClickSection = e => {
     e.stopPropagation();
@@ -119,6 +126,30 @@ export default props => {
           {browser.i18n.getMessage("exportButtonLabel")}
         </button>
       </li>
+      {isEnabledContainer && (
+        <>
+          <hr />
+          <li className="section" onClick={handleClickSection}>
+            {browser.i18n.getMessage("containerLabel")}
+          </li>
+          {[{ cookieStoreId: null, name: browser.i18n.getMessage("noContainerLabel") }]
+            .concat(getContainers())
+            .map(container => (
+              <li key={container.cookieStoreId || "none"}>
+                <button
+                  className="containerMenuItem"
+                  onClick={() => handleSetContainer(container.cookieStoreId)}
+                >
+                  <ContainerDot color={container.colorCode} />
+                  {container.name}
+                  {(props.session.container || null) == container.cookieStoreId && (
+                    <CheckIcon className="containerCheck" />
+                  )}
+                </button>
+              </li>
+            ))}
+        </>
+      )}
     </ul>
   );
 };

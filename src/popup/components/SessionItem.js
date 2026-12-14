@@ -5,6 +5,8 @@ import { getSettings } from "src/settings/settings";
 import { sendOpenMessage, isOpenButtonFocusing } from "../actions/controlSessions";
 import { generateTagLabel, generateTagIcon } from "../actions/generateTagLabel";
 import generateWindowsInfo from "../actions/generateWindowsInfo";
+import { getContainer } from "../actions/containers";
+import ContainerDot from "./ContainerDot";
 import SessionMenuItems from "./SessionMenuItems";
 import OpenMenuItems from "./OpenMenuItems";
 import moment from "moment";
@@ -54,6 +56,7 @@ export default class Session extends Component {
     const { session, isSelected, isTracking, order, searchWords,
       handleSessionSelect } = this.props;
     const isFocusing = isOpenButtonFocusing(isTracking);
+    const container = getContainer(session.container);
 
     return (
       <div className={`sessionItem ${isSelected ? "isSelected" : ""} ${isTracking ? "isTracking" : ""}`}
@@ -73,6 +76,12 @@ export default class Session extends Component {
             />
           </span>
           <ul className="tagsContainer">
+            {container && (
+              <li className="tag">
+                <ContainerDot color={container.colorCode} />
+                <span>{container.name}</span>
+              </li>
+            )}
             {session.tag.map((tag, index) => (
               <li className="tag" key={index}>
                 {generateTagIcon(tag)}

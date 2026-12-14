@@ -10,6 +10,13 @@ import {
   startTracking,
   getOpenedTrackingWindowId
 } from "./track.js";
+import {
+  getSessionContainerId,
+  getWindowContainerId,
+  markContainerWindow,
+  unmarkContainerWindow,
+  setWindowTitlePreface
+} from "./container.js";
 
 const logDir = "background/open";
 
@@ -20,6 +27,7 @@ export async function openSession(session, property = "openInNewWindow") {
   const shouldFocusOpenedWindow =
     property == "focusOrOpenInNewWindow" && isTrackingSession(session.tag);
   if (property == "focusOrOpenInNewWindow") property = "openInNewWindow";
+  const containerId = await getSessionContainerId(session);
 
   for (let win in session.windows) {
     // Focus tracking windows that are already open instead of opening a copy
@@ -35,6 +43,9 @@ export async function openSession(session, property = "openInNewWindow") {
     const openInCurrentWindow = async () => {
       log.log(logDir, "openSession() openInCurrentWindow()");
       const currentWindow = await removeNowOpenTabs();
+      if (containerId && !currentWindow.incognito)
+        await markContainerWindow(currentWindow.id, containerId, session.id);
+      else await unmarkContainerWindow(currentWindow.id);
       createTabs(session, win, currentWindow);
     };
     const openInNewWindow = async () => {
@@ -86,6 +97,8 @@ export async function openSession(session, property = "openInNewWindow") {
         browser.windows.update(currentWindow.id, { state: "maximized" });
       }
 
+      if (containerId && !currentWindow.incognito)
+        await markContainerWindow(currentWindow.id, containerId, session.id);
       createTabs(session, win, currentWindow);
     };
     const addToCurrentWindow = async () => {
@@ -178,16 +191,7 @@ const setWindowTitle = (session, windowId, currentWindow) => {
   const reg = new RegExp("(?<title>.+)" + activeTabTitle, "u");
   const title = windowTitle.match(reg)?.groups?.title;
 
-  if (title) {
-    let count = 0;
-    // タブがloading中だとtitlePrefaceのセットに失敗するため読み込めるまで繰り返す
-    const interval = setInterval(async () => {
-      browser.windows.update(currentWindow.id, { titlePreface: title });
-      const tabInfo = await browser.tabs.query({ windowId: currentWindow.id, active: true });
-      count++;
-      if (tabInfo[0].status == "complete" || count > 20) clearInterval(interval);
-    }, 1000);
-  }
+  if (title) setWindowTitlePreface(currentWindow.id, title);
 };
 
 //現在のウィンドウにタブを生成
@@ -203,6 +207,10 @@ async function createTabs(session, win, currentWindow, isAddtoCurrentWindow = fa
     return a.index - b.index;
   });
 
+  // Tabs of a container window, or of a session with a container, open in that container
+  const containerId =
+    (await getWindowContainerId(currentWindow.id)) || (await getSessionContainerId(session));
+
   const firstTabId = currentWindow.tabs[0].id;
   if (currentWindow.tabs[0].pinned) {
     sortedTabs.forEach(tab => tab.index++);
@@ -210,7 +218,7 @@ async function createTabs(session, win, currentWindow, isAddtoCurrentWindow = fa
   let openedTabs = [];
   let tabNumber = 0;
   for (let tab of sortedTabs) {
-    const openedTab = openTab(tab, currentWindow, isAddtoCurrentWindow)
+    const openedTab = openTab(tab, currentWindow, isAddtoCurrentWindow, containerId)
       .then(() => {
         tabNumber++;
         if (tabNumber == 1 && !isAddtoCurrentWindow) browser.tabs.remove(firstTabId);
@@ -239,8 +247,8 @@ async function createTabs(session, win, currentWindow, isAddtoCurrentWindow = fa
 
 let tabList = {};
 //実際にタブを開く
-function openTab(tab, currentWindow, isOpenToLastIndex = false) {
-  log.log(logDir, "openTab()", tab, currentWindow, isOpenToLastIndex);
+function openTab(tab, currentWindow, isOpenToLastIndex = false, containerId = null) {
+  log.log(logDir, "openTab()", tab, currentWindow, isOpenToLastIndex, containerId);
   return new Promise(async function (resolve, reject) {
     let createOption = {
       active: tab.active,
@@ -252,7 +260,7 @@ function openTab(tab, currentWindow, isOpenToLastIndex = false) {
 
     //cookieStoreId
     if (browserInfo().name == "Firefox") {
-      createOption.cookieStoreId = tab.cookieStoreId;
+      createOption.cookieStoreId = containerId || tab.cookieStoreId;
 
       //現在のウィンドウと開かれるタブのプライベート情報に不整合があるときはウィンドウに従う
       if (currentWindow.incognito) delete createOption.cookieStoreId;

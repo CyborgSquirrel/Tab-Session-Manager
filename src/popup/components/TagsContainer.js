@@ -1,6 +1,12 @@
 import React, { Component } from "react";
 import browser from "webextension-polyfill";
-import { sendTagRemoveMessage, sendTagAddMessage } from "../actions/controlSessions";
+import {
+  sendTagRemoveMessage,
+  sendTagAddMessage,
+  sendSetContainerMessage
+} from "../actions/controlSessions";
+import { getContainer } from "../actions/containers";
+import ContainerDot from "./ContainerDot";
 import { generateTagLabel, generateTagIcon } from "../actions/generateTagLabel";
 import TagInputModalContent from "./TagInputModalContent";
 import PlusIcon from "../icons/plus.svg";
@@ -27,9 +33,23 @@ export default class TagsContainer extends Component {
   };
 
   render() {
-    const { sessionId, tags, isTracking } = this.props;
+    const { sessionId, tags, isTracking, containerId } = this.props;
+    const container = getContainer(containerId);
     return (
       <div className="tagsContainer">
+        {container && (
+          <div className="tag" title={browser.i18n.getMessage("containerLabel")}>
+            <ContainerDot color={container.colorCode} />
+            <span>{container.name}</span>
+            <button
+              className="removeTagButton"
+              onClick={() => sendSetContainerMessage(sessionId, null)}
+              title={browser.i18n.getMessage("removeContainerLabel")}
+            >
+              <PlusIcon />
+            </button>
+          </div>
+        )}
         {tags.map((tag, index) => (
           <div className={`tag ${isTracking ? "isTracking" : ""}`} key={index}>
             {generateTagIcon(tag)}

@@ -121,6 +121,7 @@ export default class SessionDetailsArea extends Component {
             <TagsContainer
               sessionId={session.id}
               tags={session.tag}
+              containerId={session.container}
               tagList={tagList}
               isTracking={isTracking}
               openModal={openModal}

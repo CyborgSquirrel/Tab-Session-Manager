@@ -40,7 +40,21 @@ import { updateLogLevel, overWriteLogLevel } from "../common/log";
 import { getsearchInfo } from "./search";
 import { recordChange, undo, redo, updateUndoStatus } from "./undo";
 import { compressAllSessions } from "./compressAllSessions";
-import { startTracking, endTrackingByWindowDelete, updateTrackingStatus } from "./track";
+import {
+  startTracking,
+  endTrackingByWindowDelete,
+  updateTrackingStatus,
+  getTrackingInfo
+} from "./track";
+import {
+  isEnabledContainer,
+  applySessionContainer,
+  refreshWindowMarker,
+  refreshAllWindowMarkers,
+  handleContainerTabCreated,
+  handleContainerTabDetached,
+  handleContainerTabAttached
+} from "./container";
 
 const logDir = "background/background";
 
@@ -65,6 +79,7 @@ const onStartupListener = async () => {
   else if (startupBehavior === "startupSession") openStartupSessions();
   setAutoSave();
   syncCloudAuto();
+  refreshAllWindowMarkers();
   browser.alarms.create("backupSessions", { delayInMinutes: 0.5 });
 };
 
@@ -180,7 +195,25 @@ const onMessageListener = async (request, sender, sendResponse) => {
       return startTracking(request.sessionId, request.originalWindowId, request.openedWindowId);
     case "endTrackingByWindowDelete":
       return endTrackingByWindowDelete(request.sessionId, request.originalWindowId);
+    case "setSessionContainer":
+      return setSessionContainer(request.id, request.cookieStoreId);
   }
+};
+
+const setSessionContainer = async (id, cookieStoreId) => {
+  const beforeSession = await getSessions(id);
+  if (!beforeSession) return;
+  const afterSession = { ...beforeSession };
+  if (cookieStoreId) afterSession.container = cookieStoreId;
+  else delete afterSession.container;
+  await updateSession(afterSession);
+  recordChange(beforeSession, afterSession);
+
+  const { trackingWindows } = await getTrackingInfo();
+  const trackedWindowIds = trackingWindows
+    .filter(x => x.sessionId == id)
+    .map(x => x.openedWindowId);
+  await applySessionContainer(id, cookieStoreId, trackedWindowIds);
 };
 
 const handleReplace = async () => {
@@ -223,3 +256,9 @@ browser.windows.onRemoved.addListener(autoSaveWhenWindowClose);
 browser.downloads.onChanged.addListener(handleDownloadsChanged);
 browser.storage.local.onChanged.addListener(onChangeStorageListener);
 browser.alarms.onAlarm.addListener(onAlarmListener);
+if (isEnabledContainer) {
+  browser.tabs.onCreated.addListener(handleContainerTabCreated);
+  browser.tabs.onDetached.addListener(handleContainerTabDetached);
+  browser.tabs.onAttached.addListener(handleContainerTabAttached);
+  browser.windows.onFocusChanged.addListener(refreshWindowMarker);
+}

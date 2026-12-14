@@ -38,6 +38,16 @@
           outline: var(--button) 1px solid;
         }
       }
+      .containerMenuItem {
+        display: flex;
+        align-items: center;
+        .containerCheck {
+          width: 10px;
+          height: 10px;
+          margin-left: 6px;
+          fill: var(--main-text);
+        }
+      }
       &.section {
         font-size: 12px;
         color: var(--sub-text);
