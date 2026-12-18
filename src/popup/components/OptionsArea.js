@@ -154,6 +154,7 @@ export default class OptionsArea extends Component {
             >
               <option value="newest">{browser.i18n.getMessage("newestLabel")}</option>
               <option value="oldest">{browser.i18n.getMessage("oldestLabel")}</option>
+              <option value="lastOpened">{browser.i18n.getMessage("lastOpenedLabel")}</option>
               <option value="aToZ">{browser.i18n.getMessage("aToZLabel")}</option>
               <option value="zToA">{browser.i18n.getMessage("zToALabel")}</option>
               <option value="tabsDes">{browser.i18n.getMessage("tabsDesLabel")}</option>

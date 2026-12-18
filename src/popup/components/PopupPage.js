@@ -135,7 +135,8 @@ export default class PopupPage extends Component {
       "tabsNumber",
       "windowsNumber",
       "lastEditedTime",
-      "container"
+      "container",
+      "lastOpenedTime"
     ];
     this.port = Math.random();
     browser.runtime.onMessage.addListener(this.handleMessage);

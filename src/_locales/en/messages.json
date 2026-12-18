@@ -53,6 +53,9 @@
   "oldestLabel": {
     "message": "Oldest"
   },
+  "lastOpenedLabel": {
+    "message": "Recent"
+  },
   "aToZLabel": {
     "message": "A-Z"
   },

@@ -28,6 +28,8 @@ const matchesSearch = (searchWords, sessionId, searchedSessionIds) => {
 };
 
 const newestSort = (a, b) => b.date - a.date;
+// Sessions that were never opened count as opened when they were saved
+const lastOpenedSort = (a, b) => (b.lastOpenedTime || b.date) - (a.lastOpenedTime || a.date);
 const alphabeticallySort = (a, b) => {
   if (a.name.toLowerCase() > b.name.toLowerCase()) return 1;
   else if (a.name.toLowerCase() < b.name.toLowerCase()) return -1;
@@ -52,7 +54,8 @@ export const getSortedSessions = (
     date: session.date,
     name: session.name,
     tag: session.tag,
-    tabsNumber: session.tabsNumber
+    tabsNumber: session.tabsNumber,
+    lastOpenedTime: session.lastOpenedTime
   }));
   sortedSessions = sortedSessions.filter(
     session =>
@@ -67,6 +70,9 @@ export const getSortedSessions = (
     case "oldest":
       sortedSessions.sort(newestSort);
       sortedSessions.reverse();
+      break;
+    case "lastOpened":
+      sortedSessions.sort(lastOpenedSort);
       break;
     case "aToZ":
       sortedSessions.sort(alphabeticallySort);
@@ -94,6 +100,21 @@ export default class SessionsArea extends Component {
   scrollTo = top => {
     const sessionsArea = this.props.sessionsAreaRef.current;
     sessionsArea.scrollTo(0, top);
+  };
+
+  // Scrolls only as far as needed to show the selected session, so that the sessions above it
+  // stay visible when they fit
+  scrollToSelectedItem = () => {
+    const selectedItem = ReactDOM.findDOMNode(this.selectedItemRef?.current);
+    const sessionsArea = this.props.sessionsAreaRef.current;
+    if (!selectedItem || !sessionsArea) return;
+
+    const itemTop = selectedItem.offsetTop;
+    const itemBottom = itemTop + selectedItem.offsetHeight;
+    const viewTop = sessionsArea.scrollTop;
+    const viewBottom = viewTop + sessionsArea.clientHeight;
+    if (itemTop < viewTop) this.scrollTo(itemTop);
+    else if (itemBottom > viewBottom) this.scrollTo(itemBottom - sessionsArea.clientHeight);
   };
 
   handleSessionSelect = id => {
@@ -137,10 +158,7 @@ export default class SessionsArea extends Component {
     this.prevSortValue = sortValue;
     this.prevSearchWords = searchWords;
 
-    if (!isInitSessions) {
-      const selectedItemTop = ReactDOM.findDOMNode(this.selectedItemRef?.current)?.offsetTop;
-      this.scrollTo(selectedItemTop);
-    }
+    if (!isInitSessions) this.scrollToSelectedItem();
   }
 
   render() {

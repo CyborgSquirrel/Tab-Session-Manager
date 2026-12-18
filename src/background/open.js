@@ -4,6 +4,8 @@ import log from "loglevel";
 import { getSettings } from "src/settings/settings";
 import { returnReplaceURL, replacePage } from "./replace.js";
 import { updateTabGroups, isEnabledTabGroups } from "../common/tabGroups";
+import Sessions from "./sessions.js";
+import { updateSession } from "./save.js";
 import {
   isTrackingSession,
   setLastFocusedWindowId,
@@ -22,6 +24,7 @@ const logDir = "background/open";
 
 export async function openSession(session, property = "openInNewWindow") {
   log.log(logDir, "openSession()", session, property);
+  recordOpenedTime(session.id);
   let isFirstWindowFlag = true;
   tabList = {};
   const shouldFocusOpenedWindow =
@@ -127,6 +130,14 @@ export async function openSession(session, property = "openInNewWindow") {
     }
   }
 }
+
+// Used by the "Recently opened" sort. Opening a session is not an edit, so lastEditedTime is kept.
+const recordOpenedTime = async id => {
+  const session = await Sessions.get(id).catch(() => null);
+  if (!session) return;
+  session.lastOpenedTime = Date.now();
+  await updateSession(session, true, false).catch(() => {});
+};
 
 const isEnabledOpenerTabId =
   (browserInfo().name == "Firefox" && browserInfo().version >= 57) ||
