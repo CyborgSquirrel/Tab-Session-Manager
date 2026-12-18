@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: Release even if upstream has no new commits
+        description: Release even if nothing changed since the latest release
         type: boolean
         default: false
 
@@ -88,14 +88,15 @@ jobs:
         id: decide
         env:
           GH_TOKEN: ${{ github.token }}
-          CHANGED: ${{ steps.rebase.outputs.changed }}
           FORCE: ${{ inputs.force }}
         run: |
-          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq length)
-          if [ "$CHANGED" = "true" ] || [ "$FORCE" = "true" ] || [ "$releases" = "0" ]; then
+          # Release when custom has new commits, from upstream or our own, since the latest release
+          released=$(gh release view --repo "$GITHUB_REPOSITORY" --json targetCommitish \
+            --jq .targetCommitish 2>/dev/null || true)
+          if [ "$FORCE" = "true" ] || [ "$(git -C ext rev-parse HEAD)" != "$released" ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
-            echo "No new upstream commits, nothing to release."
+            echo "Nothing new since the latest release ($released)."
           fi
 
       - uses: actions/setup-node@v4

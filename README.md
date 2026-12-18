@@ -10,7 +10,8 @@ Every Monday, or when run by hand from the Actions tab:
 
 1. Rebases `custom` onto upstream `master`.
    - On a conflict it stops and opens an issue with instructions.
-2. If there was anything new, builds the Firefox extension with `scripts/build-firefox.mjs`,
+2. If `custom` has new commits since the latest release (from upstream, or pushed by hand),
+   builds the Firefox extension with `scripts/build-firefox.mjs`,
    which:
    - gives it its own ID (`tab-session-manager@cyborgsquirrel`), name and version
      (`<upstream version>.<run number>`, e.g. `7.4.0.12`);
