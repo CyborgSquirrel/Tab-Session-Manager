@@ -44,7 +44,10 @@ import {
   startTracking,
   endTrackingByWindowDelete,
   updateTrackingStatus,
-  getTrackingInfo
+  getTrackingInfo,
+  handleTrackingFocusChanged,
+  endTrackingByWindowClose,
+  handleCreateWindow
 } from "./track";
 import {
   isEnabledContainer,
@@ -256,6 +259,18 @@ browser.windows.onRemoved.addListener(autoSaveWhenWindowClose);
 browser.downloads.onChanged.addListener(handleDownloadsChanged);
 browser.storage.local.onChanged.addListener(onChangeStorageListener);
 browser.alarms.onAlarm.addListener(onAlarmListener);
+browser.windows.onFocusChanged.addListener(async windowId => {
+  await init();
+  handleTrackingFocusChanged(windowId);
+});
+browser.windows.onRemoved.addListener(async windowId => {
+  await init();
+  endTrackingByWindowClose(windowId);
+});
+browser.windows.onCreated.addListener(async window => {
+  await init();
+  handleCreateWindow(window);
+});
 if (isEnabledContainer) {
   browser.tabs.onCreated.addListener(handleContainerTabCreated);
   browser.tabs.onDetached.addListener(handleContainerTabDetached);
