@@ -105,9 +105,6 @@ export const startTracking = async (sessionId, originalWindowId, openedWindowId)
   trackingWindows.push({ sessionId, originalWindowId, openedWindowId });
 
   if (!isTracking) {
-    browser.windows.onFocusChanged.addListener(setLastFocusedWindowId);
-    browser.windows.onRemoved.addListener(endTrackingByWindowClose);
-    browser.windows.onCreated.addListener(handleCreateWindow);
     isTracking = true;
     setLastFocusedWindowId(openedWindowId);
   }
@@ -123,8 +120,17 @@ export const startTracking = async (sessionId, originalWindowId, openedWindowId)
   });
 };
 
-const handleCreateWindow = async window => {
+// The window listeners are registered when the background script starts (see background.js),
+// because Firefox drops listeners added later when it unloads the idle background script.
+export const handleTrackingFocusChanged = async windowId => {
+  const { isTracking } = await getTrackingInfo();
+  if (isTracking) await setLastFocusedWindowId(windowId);
+};
+
+export const handleCreateWindow = async window => {
   if (!getSettings("shouldTrackNewWindow")) return;
+  const { isTracking } = await getTrackingInfo();
+  if (!isTracking) return;
 
   // trackingWindowsから開かれたウィンドウのみをトラッキングセッションに追加する
   const lastFocusedWindowId = await getLastFocusedWindowId();
@@ -144,8 +150,9 @@ const handleCreateWindow = async window => {
   await startTracking(focusedWindow.sessionId, window.id, window.id);
 };
 
-const endTrackingByWindowClose = async removedWindowId => {
+export const endTrackingByWindowClose = async removedWindowId => {
   let { trackingWindows, isTracking } = await getTrackingInfo();
+  if (!isTracking) return;
   trackingWindows = trackingWindows.filter(x => x.openedWindowId != removedWindowId);
   await setTrackingInfo(trackingWindows, isTracking);
   await finalizeEndTracking();
@@ -175,16 +182,33 @@ const finalizeEndTracking = async () => {
   let { trackingWindows, isTracking } = await getTrackingInfo();
   if (trackingWindows.length == 0) {
     isTracking = false;
-    browser.windows.onFocusChanged.removeListener(setLastFocusedWindowId);
-    browser.windows.onRemoved.removeListener(endTrackingByWindowClose);
-    browser.windows.onCreated.removeListener(handleCreateWindow);
     await setTrackingInfo(trackingWindows, isTracking);
   }
   await updateTrackingStatus();
   log.info(logDir, "endTracking()", trackingWindows);
 };
 
+// Drops windows that were closed without endTrackingByWindowClose noticing
+const removeClosedTrackingWindows = async () => {
+  if (_isLocked) await waitLock();
+  _isLocked = true;
+  try {
+    const { trackingWindows, isTracking } = await getTrackingInfo();
+    if (!isTracking) return;
+    const openWindowIds = (await browser.windows.getAll()).map(window => window.id);
+    const openTrackingWindows = trackingWindows.filter(x =>
+      openWindowIds.includes(x.openedWindowId)
+    );
+    if (openTrackingWindows.length == trackingWindows.length) return;
+    log.info(logDir, "removeClosedTrackingWindows()", trackingWindows, openTrackingWindows);
+    await setTrackingInfo(openTrackingWindows, openTrackingWindows.length > 0);
+  } finally {
+    _isLocked = false;
+  }
+};
+
 export const updateTrackingStatus = async () => {
+  await removeClosedTrackingWindows();
   const { trackingWindows } = await getTrackingInfo();
   browser.runtime
     .sendMessage({

@@ -40,7 +40,14 @@ import { updateLogLevel, overWriteLogLevel } from "../common/log";
 import { getsearchInfo } from "./search";
 import { recordChange, undo, redo, updateUndoStatus } from "./undo";
 import { compressAllSessions } from "./compressAllSessions";
-import { startTracking, endTrackingByWindowDelete, updateTrackingStatus } from "./track";
+import {
+  startTracking,
+  endTrackingByWindowDelete,
+  updateTrackingStatus,
+  handleTrackingFocusChanged,
+  endTrackingByWindowClose,
+  handleCreateWindow
+} from "./track";
 
 const logDir = "background/background";
 
@@ -223,3 +230,15 @@ browser.windows.onRemoved.addListener(autoSaveWhenWindowClose);
 browser.downloads.onChanged.addListener(handleDownloadsChanged);
 browser.storage.local.onChanged.addListener(onChangeStorageListener);
 browser.alarms.onAlarm.addListener(onAlarmListener);
+browser.windows.onFocusChanged.addListener(async windowId => {
+  await init();
+  handleTrackingFocusChanged(windowId);
+});
+browser.windows.onRemoved.addListener(async windowId => {
+  await init();
+  endTrackingByWindowClose(windowId);
+});
+browser.windows.onCreated.addListener(async window => {
+  await init();
+  handleCreateWindow(window);
+});
