@@ -98,7 +98,8 @@ export default class PopupPage extends Component {
     updateLogLevel();
     log.info(logDir, "init()");
 
-    const isInTab = url.parse(location.href).hash == "#inTab";
+    const hash = url.parse(location.href).hash;
+    const isInTab = hash == "#inTab" || hash == "#launcher";
     if (!isInTab) {
       document.body.style.width = `${getSettings("popupWidthV2")}px`;
       document.body.style.height = `${getSettings("popupHeight")}px`;

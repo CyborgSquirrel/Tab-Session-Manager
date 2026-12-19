@@ -8,6 +8,7 @@ import { returnReplaceParameter } from "src/background/replace.js";
 import { queryTabGroups, isEnabledTabGroups } from "../../common/tabGroups";
 import { getSettings } from "src/settings/settings";
 import { compressDataUrl } from "../../common/compressDataUrl";
+import { isLauncher, getLauncherOpenProperty, closeLauncherTab } from "./launcher";
 
 const logDir = "popup/actions/controlSessions";
 
@@ -32,11 +33,13 @@ export const sendOpenMessage = async (id, property, windowId = null) => {
     }
   }
 
+  if (isLauncher()) property = getLauncherOpenProperty(property);
   browser.runtime.sendMessage({
     message: "open",
     session: openSession,
     property: property
   });
+  if (isLauncher()) closeLauncherTab();
 };
 
 // Whether the open button will focus an already open tracking window
