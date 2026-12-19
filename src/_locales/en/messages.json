@@ -32,6 +32,12 @@
   "saveOnlyCurrentWindowLabel": {
     "message": "Save only current window"
   },
+  "newTrackingSessionLabel": {
+    "message": "New tracking session"
+  },
+  "trackCurrentWindowLabel": {
+    "message": "Track current window"
+  },
   "categoryFilterLabel": {
     "message": "Category filter"
   },

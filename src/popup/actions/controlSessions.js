@@ -64,6 +64,14 @@ export const sendSessionSaveMessage = async (name, property = "saveAllWindows") 
   });
 };
 
+// Saves a window as a new tracking session, or opens an empty one if windowId is null
+export const sendTrackSessionMessage = async (name, windowId = null) => {
+  log.info(logDir, "sendTrackSessionMessage()", name, windowId);
+  if (windowId == null)
+    return await browser.runtime.sendMessage({ message: "newTrackingSession", name });
+  return await browser.runtime.sendMessage({ message: "trackWindow", name, windowId });
+};
+
 export const sendSessionUpdateMessage = async session => {
   log.log(logDir, "sendSessionUpdateMessage()", session);
   return await browser.runtime.sendMessage({

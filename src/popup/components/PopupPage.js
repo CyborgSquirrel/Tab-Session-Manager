@@ -12,6 +12,7 @@ import { updateLogLevel, overWriteLogLevel } from "src/common/log";
 import {
   getSessions,
   sendSessionSaveMessage,
+  sendTrackSessionMessage,
   sendSessionRemoveMessage,
   sendSessionUpdateMessage,
   sendUndoMessage,
@@ -411,6 +412,26 @@ export default class PopupPage extends Component {
     this.setState({ selectedSession: selectedSession || {} });
   };
 
+  // Starts a new tracking session in a new window, or in the current window
+  trackSession = async (name, isNewWindow) => {
+    log.info(logDir, "trackSession()", name, isNewWindow);
+    try {
+      const windowId = isNewWindow ? null : (await browser.windows.getCurrent()).id;
+      const savedSession = await sendTrackSessionMessage(name, windowId);
+      this.selectSession(savedSession.id);
+      this.openNotification({
+        message: browser.i18n.getMessage("sessionSavedLabel"),
+        type: "success",
+        duration: 2000
+      });
+    } catch (e) {
+      this.openNotification({
+        message: browser.i18n.getMessage("failedSaveSessionLabel"),
+        type: "error"
+      });
+    }
+  };
+
   saveSession = async (name, property) => {
     log.info(logDir, "saveSession()", name, property);
     try {
@@ -598,6 +619,7 @@ export default class PopupPage extends Component {
             <SaveArea
               openMenu={this.openMenu}
               saveSession={this.saveSession}
+              trackSession={this.trackSession}
               saveAreaRef={this.saveAreaElement}
               sessionsAreaRef={this.sessionsAreaElement.current}
             />

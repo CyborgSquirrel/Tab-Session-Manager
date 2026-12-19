@@ -21,8 +21,8 @@ export async function saveCurrentSession(name, tag, property) {
   return await saveSession(session);
 }
 
-export async function loadCurrentSession(name, tag, property) {
-  log.log(logDir, "loadCurrentSession()", name, tag, property);
+export async function loadCurrentSession(name, tag, property, windowId = null) {
+  log.log(logDir, "loadCurrentSession()", name, tag, property, windowId);
   let session = {
     windows: {},
     windowsNumber: 0,
@@ -43,6 +43,7 @@ export async function loadCurrentSession(name, tag, property) {
     case "saveOnlyCurrentWindow":
       queryInfo.currentWindow = true;
   }
+  if (windowId != null) queryInfo = { windowId };
 
   const tabs = await browser.tabs.query(queryInfo);
   for (let tab of tabs) {

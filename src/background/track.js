@@ -3,7 +3,7 @@ import browserInfo from "browser-info";
 import log from "loglevel";
 import { getSettings } from "src/settings/settings";
 import { queryTabGroups, isEnabledTabGroups } from "../common/tabGroups";
-import { updateSession } from "./save";
+import { updateSession, loadCurrentSession, saveSession } from "./save";
 import getSessions from "./getSessions";
 
 const logDir = "background/track";
@@ -233,6 +233,23 @@ export const getOpenedTrackingWindowId = async (sessionId, windowId) => {
   } catch (e) {
     return null;
   }
+};
+
+// Saves the window as a new tracking session and starts tracking it
+export const trackWindow = async (windowId, name) => {
+  log.log(logDir, "trackWindow()", windowId, name);
+  const session = await loadCurrentSession(name, ["_tracking"], "saveOnlyCurrentWindow", windowId);
+  const savedSession = await saveSession(session);
+  await startTracking(savedSession.id, String(windowId), windowId);
+  return savedSession;
+};
+
+// Opens an empty window and tracks it as a new session
+export const newTrackingSession = async name => {
+  // Keeps the new window from being added to the tracking session of the focused window
+  await setLastFocusedWindowId(browser.windows.WINDOW_ID_NONE);
+  const window = await browser.windows.create({});
+  return trackWindow(window.id, name);
 };
 
 export const isTrackingSession = tags => {

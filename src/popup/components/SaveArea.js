@@ -51,7 +51,19 @@ export default class SaveArea extends Component {
     const name = input.value;
     const rect = e.target.getBoundingClientRect();
     const { x, y } = { x: e.pageX || rect.x, y: e.pageY || rect.y };
-    this.props.openMenu(x, y, <SaveMenuItems name={name} saveSession={this.props.saveSession} />);
+    // The prefilled tab title does not fit a session in a new, empty window
+    const isNameEdited = name.trim() !== "" && name !== this.prefilledName;
+    const newWindowName = isNameEdited ? name : browser.i18n.getMessage("trackingSessionLabel");
+    this.props.openMenu(
+      x,
+      y,
+      <SaveMenuItems
+        name={name}
+        newWindowName={newWindowName}
+        saveSession={this.props.saveSession}
+        trackSession={this.props.trackSession}
+      />
+    );
     e.preventDefault();
   };
 
@@ -60,6 +72,7 @@ export default class SaveArea extends Component {
     const tabName = await this.getCurrentTabName();
     const input = this.props.saveAreaRef.current;
     input.value = tabName;
+    this.prefilledName = tabName;
   };
 
   getSaveButtonTitle = () => {

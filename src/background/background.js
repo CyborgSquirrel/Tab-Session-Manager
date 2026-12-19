@@ -47,7 +47,9 @@ import {
   getTrackingInfo,
   handleTrackingFocusChanged,
   endTrackingByWindowClose,
-  handleCreateWindow
+  handleCreateWindow,
+  trackWindow,
+  newTrackingSession
 } from "./track";
 import {
   isEnabledContainer,
@@ -198,6 +200,16 @@ const onMessageListener = async (request, sender, sendResponse) => {
       return startTracking(request.sessionId, request.originalWindowId, request.openedWindowId);
     case "endTrackingByWindowDelete":
       return endTrackingByWindowDelete(request.sessionId, request.originalWindowId);
+    case "trackWindow": {
+      const afterSession = await trackWindow(request.windowId, request.name);
+      recordChange(null, afterSession);
+      return afterSession;
+    }
+    case "newTrackingSession": {
+      const afterSession = await newTrackingSession(request.name);
+      recordChange(null, afterSession);
+      return afterSession;
+    }
     case "setSessionContainer":
       return setSessionContainer(request.id, request.cookieStoreId);
   }
