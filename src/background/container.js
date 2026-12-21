@@ -60,7 +60,7 @@ export const unmarkContainerWindow = async windowId => {
   updateTitlePreface(windowId);
 };
 
-// Sets the window title preface restored from a session, keeping the container marker
+// Sets the window's title prefix, keeping the container marker
 export const setWindowTitlePreface = async (windowId, preface) => {
   preface = preface.replaceAll(CONTAINER_MARKER, "");
   if (isEnabledContainer) {
@@ -96,14 +96,16 @@ const updateTitlePreface = async (windowId, preface = null) => {
   }
 };
 
-// Re-applies the marker if the window title lost it, e.g. after Firefox restored the window
+// Re-applies the title prefix if the window lost it, e.g. after Firefox restored the window
 export const refreshWindowMarker = async windowId => {
   if (!isEnabledContainer || windowId == browser.windows.WINDOW_ID_NONE) return;
   const window = await browser.windows.get(windowId).catch(() => null);
   if (!window || window.incognito) return;
-  const containerId = await getWindowContainerId(windowId);
-  const hasMarker = (window.title || "").startsWith(CONTAINER_MARKER);
-  if (!!containerId != hasMarker) updateTitlePreface(windowId);
+  const title = window.title || "";
+  const titlePreface = await getFullTitlePreface(windowId);
+  const hasStaleMarker =
+    !titlePreface.startsWith(CONTAINER_MARKER) && title.startsWith(CONTAINER_MARKER);
+  if (!title.startsWith(titlePreface) || hasStaleMarker) updateTitlePreface(windowId);
 };
 
 export const refreshAllWindowMarkers = async () => {

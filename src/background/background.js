@@ -60,6 +60,7 @@ import {
   handleContainerTabDetached,
   handleContainerTabAttached
 } from "./container";
+import { refreshSessionTitlePrefixes, handleWindowTitleSettingsChange } from "./windowTitle";
 
 const logDir = "background/background";
 
@@ -116,6 +117,7 @@ const onMessageListener = async (request, sender, sendResponse) => {
       const beforeSession = await getSessions(request.id);
       const afterSession = await renameSession(request.id, request.name);
       recordChange(beforeSession, afterSession);
+      refreshSessionTitlePrefixes(request.id);
       break;
     }
     case "update": {
@@ -239,6 +241,7 @@ const handleReplace = async () => {
 const onChangeStorageListener = async (changes, areaName) => {
   await init();
   handleSettingsChange(changes, areaName);
+  handleWindowTitleSettingsChange(changes);
   setAutoSave(changes, areaName);
   updateLogLevel();
   resetLastBackupTime(changes);

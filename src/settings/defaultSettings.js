@@ -2,6 +2,7 @@ import browser from "webextension-polyfill";
 import browserInfo from "browser-info";
 import SignInButton from "../options/components/SignInButton";
 import CompressAllSessionsForm from "../options/components/CompressAllSessionsForm";
+import WindowTitlePrefixForm from "../options/components/WindowTitlePrefixForm";
 import { isEnabledTabGroups, handleSaveTabGroupsChange } from "../common/tabGroups";
 
 const handleApplyDeviceNameButtonClick = () => {
@@ -36,6 +37,14 @@ export default [
         captions: ["isRestoreWindowPositionCaptionLabel"],
         type: "checkbox",
         default: true
+      },
+      {
+        id: "windowTitlePrefix",
+        title: "windowTitlePrefixLabel",
+        captions: ["windowTitlePrefixCaptionLabel"],
+        type: "extra",
+        extraForm: WindowTitlePrefixForm,
+        default: "{session} · "
       },
       {
         id: "ifSupportTst",

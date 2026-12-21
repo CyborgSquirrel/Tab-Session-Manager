@@ -5,6 +5,7 @@ import { getSettings } from "src/settings/settings";
 import { queryTabGroups, isEnabledTabGroups } from "../common/tabGroups";
 import { updateSession, loadCurrentSession, saveSession } from "./save";
 import getSessions from "./getSessions";
+import { applySessionTitlePrefix } from "./windowTitle.js";
 
 const logDir = "background/track";
 
@@ -148,6 +149,8 @@ export const handleCreateWindow = async window => {
   if (!focusedWindow || lastFocusedWindowId == browser.windows.WINDOW_ID_NONE) return;
 
   await startTracking(focusedWindow.sessionId, window.id, window.id);
+  const session = await getSessions(focusedWindow.sessionId);
+  if (session) applySessionTitlePrefix(window.id, session);
 };
 
 export const endTrackingByWindowClose = async removedWindowId => {
@@ -241,6 +244,7 @@ export const trackWindow = async (windowId, name) => {
   const session = await loadCurrentSession(name, ["_tracking"], "saveOnlyCurrentWindow", windowId);
   const savedSession = await saveSession(session);
   await startTracking(savedSession.id, String(windowId), windowId);
+  applySessionTitlePrefix(windowId, savedSession);
   return savedSession;
 };
 

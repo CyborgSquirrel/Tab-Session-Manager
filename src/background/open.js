@@ -16,9 +16,9 @@ import {
   getSessionContainerId,
   getWindowContainerId,
   markContainerWindow,
-  unmarkContainerWindow,
-  setWindowTitlePreface
+  unmarkContainerWindow
 } from "./container.js";
+import { applySessionTitlePrefix } from "./windowTitle.js";
 
 const logDir = "background/open";
 
@@ -144,7 +144,6 @@ const isEnabledOpenerTabId =
   (browserInfo().name == "Chrome" && browserInfo().version >= 18);
 const isEnabledDiscarded = browserInfo().name == "Firefox" && browserInfo().version >= 63;
 const isEnabledOpenInReaderMode = browserInfo().name == "Firefox" && browserInfo().version >= 58;
-const isEnabledWindowTitle = browserInfo().name == "Firefox";
 
 //ウィンドウとタブを閉じてcurrentWindowを返す
 async function removeNowOpenTabs() {
@@ -194,17 +193,6 @@ const createTabGroups = async (windowId, tabs, tabGroupsInfo) => {
   }
 };
 
-const setWindowTitle = (session, windowId, currentWindow) => {
-  const windowTitle = session?.windowsInfo?.[windowId]?.title || "";
-  const activeTabTitle = Object.values(session.windows[windowId]).find(
-    window => window.active
-  )?.title;
-  const reg = new RegExp("(?<title>.+)" + activeTabTitle, "u");
-  const title = windowTitle.match(reg)?.groups?.title;
-
-  if (title) setWindowTitlePreface(currentWindow.id, title);
-};
-
 //現在のウィンドウにタブを生成
 async function createTabs(session, win, currentWindow, isAddtoCurrentWindow = false) {
   log.log(logDir, "createTabs()", session, win, currentWindow, isAddtoCurrentWindow);
@@ -245,10 +233,8 @@ async function createTabs(session, win, currentWindow, isAddtoCurrentWindow = fa
     createTabGroups(currentWindow.id, sortedTabs, session.tabGroups || []);
   }
 
-  if (isEnabledWindowTitle) {
-    await Promise.all(openedTabs);
-    setWindowTitle(session, win, currentWindow);
-  }
+  // The session's own windows get its title prefix, not a window it was added to
+  if (!isAddtoCurrentWindow) applySessionTitlePrefix(currentWindow.id, session);
 
   if (isTrackingSession(session.tag)) {
     await Promise.all(openedTabs);

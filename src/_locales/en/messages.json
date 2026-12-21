@@ -521,6 +521,21 @@
   "ifSavePrivateWindowCaptionLabel": {
     "message": "If unchecked, ignores the private window when saving the session."
   },
+  "windowTitlePrefixLabel": {
+    "message": "Window title prefix"
+  },
+  "windowTitlePrefixCaptionLabel": {
+    "message": "Text added in front of the title of a session's windows. {session} is replaced with the session name. Leave empty to add nothing. (Firefox)"
+  },
+  "windowTitlePrefixPreviewLabel": {
+    "message": "Preview of a window title"
+  },
+  "windowTitlePrefixExampleSession": {
+    "message": "My project"
+  },
+  "windowTitlePrefixExamplePage": {
+    "message": "Example page"
+  },
   "ifSupportTstLabel": {
     "message": "Supports Tree Style Tab"
   },
